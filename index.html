@@ -844,7 +844,7 @@
           </p>
         </div>
 
-        <a href="#" target="_blank" id="cv-button" class="cv-button"
+        <a href="Kusal_Debnath_CV.pdf" download id="cv-button" class="cv-button"
           >Download CV</a
         >
 
@@ -1041,14 +1041,6 @@
         const t = root.dataset.theme === "light" ? "dark" : "light";
         localStorage.setItem("theme", t);
         setTheme(t);
-      });
-
-      document.getElementById("cv-button").addEventListener("click", () => {
-        const link = document.createElement("a");
-        link.href =
-          "https://raw.githubusercontent.com/debnathk/debnathk.github.io/main/Kusal_Debnath_CV.pdf";
-        link.download = "Kusal_Debnath_CV.pdf";
-        link.click();
       });
 
       // Instagram-style carousel: dots + arrows, built from the list
