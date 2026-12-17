@@ -419,6 +419,40 @@
       }
 
       /* -------------------------------
+         PUBLICATIONS: VERTICAL AUTO-SCROLL (DESKTOP)
+         Classes are added by JS only on wide screens, so the
+         horizontal swipe carousel is untouched elsewhere.
+      --------------------------------*/
+      .pub-carousel.pub-vertical {
+        flex: 1;
+      }
+
+      .pub-vertical .pub-list {
+        flex-direction: column;
+        scroll-snap-type: none;
+        scroll-behavior: auto;
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding: 4px 2px;
+        -webkit-mask-image: linear-gradient(transparent, #000 24px, #000 calc(100% - 24px), transparent);
+        mask-image: linear-gradient(transparent, #000 24px, #000 calc(100% - 24px), transparent);
+      }
+
+      .pub-vertical.pub-auto .pub-list {
+        overflow-y: hidden;
+      }
+
+      .pub-vertical .pub-item {
+        flex: 0 0 auto;
+        align-self: stretch;
+      }
+
+      .pub-vertical .pub-nav,
+      .pub-vertical + .pub-markers {
+        display: none;
+      }
+
+      /* -------------------------------
          CAROUSEL ARROWS
       --------------------------------*/
       .pub-nav {
@@ -1068,6 +1102,72 @@
       next.addEventListener("click", () =>
         go(Math.min(active + 1, pubItems.length - 1))
       );
+
+      // Desktop: vertical, endlessly looping auto-scroll that pauses on hover
+      const carousel = pubList.parentElement;
+      const wide = matchMedia("(min-width: 1025px)");
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      const SPEED = 30; // px per second
+      let raf = 0;
+      let paused = false;
+      let clones = [];
+
+      const stopVertical = () => {
+        cancelAnimationFrame(raf);
+        clones.forEach((c) => c.remove());
+        clones = [];
+        carousel.classList.remove("pub-vertical", "pub-auto");
+        pubList.scrollTop = 0;
+      };
+
+      const startVertical = () => {
+        carousel.classList.add("pub-vertical");
+        if (reduced.matches) return; // manual vertical scroll only
+        carousel.classList.add("pub-auto");
+        const cycle = () => pubList.children[pubItems.length]
+          ? pubList.children[pubItems.length].offsetTop - pubItems[0].offsetTop
+          : 0;
+        // clone until a full loop plus one viewport is filled
+        do {
+          pubItems.forEach((item) => {
+            const c = item.cloneNode(true);
+            c.setAttribute("aria-hidden", "true");
+            c.querySelectorAll("a").forEach((a) => (a.tabIndex = -1));
+            pubList.appendChild(c);
+            clones.push(c);
+          });
+        } while (
+          pubList.scrollHeight < cycle() + pubList.clientHeight &&
+          clones.length < pubItems.length * 10
+        );
+        const loop = cycle();
+        let pos = 0;
+        let last = performance.now();
+        const tick = (now) => {
+          const dt = Math.min(now - last, 100) / 1000;
+          last = now;
+          if (!paused) {
+            pos += SPEED * dt;
+            if (pos >= loop) pos -= loop;
+            pubList.scrollTop = pos;
+          }
+          raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      };
+
+      pubList.addEventListener("mouseover", (e) => {
+        paused = !!e.target.closest(".pub-item");
+      });
+      pubList.addEventListener("mouseleave", () => (paused = false));
+
+      const syncLayout = () => {
+        stopVertical();
+        if (wide.matches) startVertical();
+      };
+      wide.addEventListener("change", syncLayout);
+      reduced.addEventListener("change", syncLayout);
+      syncLayout();
 
       pubList.addEventListener("scroll", () => {
         const mid = pubList.scrollLeft + pubList.clientWidth / 2;
